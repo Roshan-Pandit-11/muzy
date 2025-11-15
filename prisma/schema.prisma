@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User  {
+  id  String @id @default(uuid()) 
+  name String  
+  email String @unique
+  password String 
+  adminStreams Stream[] @relation("AdminStreams") 
+  streams   Stream[] @relation("AddedStreams") 
+  upvotes   UpVotes[] @relation("Addedupvotes")
+  adminupvotes  UpVotes[] @relation("Adminupvotes")
+  downvotes DownVotes[] @relation("Addeddownvotes")
+  admindownvotes  DownVotes[] @relation("Admindownvotes")
+}
+
+model Stream {
+  id    String   @id @default(uuid())
+  type  StreamType
+  active Boolean @default(true)
+  url    String
+  extractedId   String
+  title   String 
+  smallImg   String 
+  largeImg   String
+  upvotes UpVotes[] 
+  downvotes DownVotes[]
+  UserId  String
+  adminId    String
+  admin      User     @relation ("AdminStreams", fields: [adminId], references: [id])
+  user    User        @relation("AddedStreams" , fields: [UserId] , references: [id])
+}
+
+model UpVotes {
+  id  String @id @default(uuid())
+  userId String
+  streamId String
+  adminId    String
+  admin      User     @relation ("Adminupvotes", fields: [adminId], references: [id])
+  user    User    @relation("Addedupvotes" ,fields: [userId] , references: [id])
+  stream   Stream  @relation(fields: [streamId] , references: [id] , onDelete: Cascade)
+  @@unique([userId , streamId])
+}
+
+model DownVotes {
+  id  String @id @default(uuid())
+  userId String
+  streamId String
+  adminId    String
+  admin      User     @relation ("Admindownvotes", fields: [adminId], references: [id])
+  user    User    @relation("Addeddownvotes" ,fields: [userId] , references: [id])
+  stream   Stream  @relation(fields: [streamId] , references: [id] , onDelete: Cascade)
+  @@unique([userId , streamId])
+}
+
+enum StreamType {
+  youtube 
+  Spotify
+}
